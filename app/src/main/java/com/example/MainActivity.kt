@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -13,6 +14,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.repository.RealHealthConnectRepository
+import com.example.export.DailyContextExportRepository
 import com.example.ui.HealthAvailabilityScreen
 import com.example.ui.HealthAvailabilityViewModel
 import com.example.ui.theme.MyApplicationTheme
@@ -20,7 +22,7 @@ import com.example.ui.theme.MyApplicationTheme
 class MainActivity : ComponentActivity() {
 
     private val viewModel: HealthAvailabilityViewModel by viewModels {
-        HealthAvailabilityViewModel.provideFactory(RealHealthConnectRepository(applicationContext))
+        HealthAvailabilityViewModel.provideFactory(RealHealthConnectRepository(applicationContext), DailyContextExportRepository(applicationContext))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +38,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                     viewModel.refresh()
                 }
+                val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                    result.data?.data?.let { uri -> viewModel.saveExportFolder(uri, result.data?.flags ?: 0) }
+                }
 
                 HealthAvailabilityScreen(
                     uiState = uiState,
@@ -48,7 +53,14 @@ class MainActivity : ComponentActivity() {
                     onOpenPlayStoreOrSettings = {
                         openHealthConnectSettingsOrStore()
                     },
-                    onShowDataBoundaries = { viewModel.showDataBoundaries(it) }
+                    onShowDataBoundaries = { viewModel.showDataBoundaries(it) },
+                    onChooseExportFolder = {
+                        folderLauncher.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+                        ))
+                    },
+                    onExport = { viewModel.exportSelectedDay() }
                 )
             }
         }

@@ -31,7 +31,9 @@ remains an explicit gap rather than an error.
 The app reads Health Connect only when you open it and tap **Actualizar**. It
 has no Internet permission, does not write Health Connect records, does not
 request background or historical read access, and does not read exercise routes
-or location. It does not currently upload, export, or retain health data.
+or location. When you explicitly select a folder through Android's system
+picker, it can write a foreground-generated Markdown summary only inside that
+folder; it has no OAuth credentials or broad Drive access.
 
 ## Use it
 

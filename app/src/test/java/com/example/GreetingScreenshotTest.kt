@@ -50,6 +50,8 @@ class GreetingScreenshotTest {
           onRequestPermissions = {},
           onOpenPlayStoreOrSettings = {},
           onShowDataBoundaries = {},
+          onChooseExportFolder = {},
+          onExport = {},
           zoneId = zoneId
         )
       }

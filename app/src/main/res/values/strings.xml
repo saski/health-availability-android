@@ -46,7 +46,6 @@
     
     <!-- Data boundaries screen -->
     <string name="data_boundaries_title">Límites de datos y privacidad</string>
-    <string name="data_boundaries_statement">Lee Health Connect en este dispositivo únicamente tras la actualización manual. Sin subida a la nube, Drive, ChatGPT, sincronización en segundo plano, acceso a rutas ni acceso de escritura.</string>
+    <string name="data_boundaries_statement">Lee Health Connect únicamente tras la actualización manual. Solo si eliges explícitamente una carpeta mediante el selector Android, puede escribir un resumen Markdown en esa carpeta. Sin permiso de Internet, OAuth, sincronización en segundo plano, rutas ni escritura en Health Connect.</string>
     <string name="close">Cerrar</string>
 </resources>
-

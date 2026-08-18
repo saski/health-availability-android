@@ -82,6 +82,8 @@ fun HealthAvailabilityScreen(
     onRequestPermissions: () -> Unit,
     onOpenPlayStoreOrSettings: () -> Unit,
     onShowDataBoundaries: (Boolean) -> Unit,
+    onChooseExportFolder: () -> Unit,
+    onExport: () -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
     modifier: Modifier = Modifier
 ) {
@@ -272,6 +274,33 @@ fun HealthAvailabilityScreen(
                     )
                 }
 
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Exportación diaria a Drive",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = CleanTextPrimary
+                        )
+                        Text(
+                            text = "Elige una vez la carpeta Health context. Exportar escribe solo este resumen local; no confirma que ChatGPT ya lo haya leído.",
+                            fontSize = 12.sp,
+                            color = CleanTextSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(onClick = onChooseExportFolder, modifier = Modifier.weight(1f)) {
+                                Text(if (uiState.exportFolderConfigured) "Cambiar carpeta" else "Elegir carpeta")
+                            }
+                            Button(
+                                onClick = onExport,
+                                enabled = uiState.exportFolderConfigured && !uiState.isExporting,
+                                modifier = Modifier.weight(1f)
+                            ) { Text(if (uiState.isExporting) "Exportando…" else "Exportar hoy") }
+                        }
+                        uiState.exportMessage?.let { Text(it, fontSize = 12.sp, color = CleanTextSecondary) }
+                    }
+                }
+
                 // 5 Domain Cards
                 items(
                     items = currentReport.domains,
@@ -439,7 +468,9 @@ fun HealthAvailabilityScreenPreview() {
             onSelectTab = {},
             onRequestPermissions = {},
             onOpenPlayStoreOrSettings = {},
-            onShowDataBoundaries = {}
+            onShowDataBoundaries = {},
+            onChooseExportFolder = {},
+            onExport = {}
         )
     }
 }

@@ -69,6 +69,9 @@ data class HealthUiState(
     val selectedTab: SelectedDayTab = SelectedDayTab.TODAY,
     val todayReport: DayAvailabilityReport? = null,
     val yesterdayReport: DayAvailabilityReport? = null,
+    val exportFolderConfigured: Boolean = false,
+    val isExporting: Boolean = false,
+    val exportMessage: String? = null,
     val showDataBoundaries: Boolean = false,
     val errorMessage: String? = null
 )
