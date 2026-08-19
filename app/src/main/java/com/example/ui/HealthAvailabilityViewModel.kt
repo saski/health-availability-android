@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,7 +8,7 @@ import com.example.data.model.HealthUiState
 import com.example.data.model.SelectedDayTab
 import com.example.data.repository.HealthConnectRepository
 import com.example.export.DailyContextExportRepository
-import android.net.Uri
+import com.example.export.DailyExportScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import java.time.ZoneId
 class HealthAvailabilityViewModel(
     private val repository: HealthConnectRepository,
     private val exportRepository: DailyContextExportRepository,
+    private val exportScheduler: DailyExportScheduler,
     private val zoneId: ZoneId = ZoneId.systemDefault()
 ) : ViewModel() {
 
@@ -29,7 +31,14 @@ class HealthAvailabilityViewModel(
 
     init {
         checkSdkStatus()
-        _uiState.update { it.copy(exportFolderConfigured = exportRepository.isConfigured()) }
+        _uiState.update {
+            it.copy(
+                exportFolderConfigured = exportRepository.isConfigured(),
+                automaticExportEnabled = exportRepository.isAutomaticExportEnabled(),
+                automaticExportStatus = exportRepository.automaticExportStatus(),
+                backgroundReadAvailable = repository.isBackgroundReadAvailable()
+            )
+        }
     }
 
     fun checkSdkStatus() {
@@ -48,6 +57,8 @@ class HealthAvailabilityViewModel(
     fun getRequiredPermissions(): Set<String> {
         return repository.getRequiredPermissions()
     }
+
+    fun getBackgroundReadPermission(): String = repository.getBackgroundReadPermission()
 
     fun refresh() {
         viewModelScope.launch {
@@ -68,6 +79,10 @@ class HealthAvailabilityViewModel(
                         grantedPermissions = granted,
                         todayReport = todayReport,
                         yesterdayReport = yesterdayReport,
+                        backgroundReadAvailable = repository.isBackgroundReadAvailable(),
+                        backgroundReadPermissionGranted = repository.getBackgroundReadPermission() in granted,
+                        automaticExportEnabled = exportRepository.isAutomaticExportEnabled(),
+                        automaticExportStatus = exportRepository.automaticExportStatus(),
                         lastRefreshed = Instant.now(),
                         isRefreshing = false
                     )
@@ -91,6 +106,53 @@ class HealthAvailabilityViewModel(
         }
     }
 
+    fun handleBackgroundPermissionResult(granted: Boolean) {
+        _uiState.update { it.copy(backgroundReadPermissionGranted = granted) }
+        if (granted) {
+            enableAutomaticExport()
+        } else {
+            _uiState.update { it.copy(errorMessage = "La exportación automática necesita lectura de Health Connect en segundo plano") }
+        }
+    }
+
+    fun enableAutomaticExport() {
+        val state = _uiState.value
+        when {
+            !state.exportFolderConfigured -> {
+                _uiState.update { it.copy(errorMessage = "Elige primero la carpeta Health context") }
+            }
+            !state.backgroundReadAvailable -> {
+                _uiState.update { it.copy(errorMessage = "Este dispositivo no ofrece lectura de Health Connect en segundo plano") }
+            }
+            !state.backgroundReadPermissionGranted -> {
+                _uiState.update { it.copy(errorMessage = "Concede el permiso de lectura en segundo plano para activar la automatización") }
+            }
+            else -> {
+                exportRepository.setAutomaticExportEnabled(true)
+                exportScheduler.enable()
+                _uiState.update {
+                    it.copy(
+                        automaticExportEnabled = true,
+                        automaticExportStatus = "Automática activa: exportará ayer cada mañana",
+                        errorMessage = null
+                    )
+                }
+            }
+        }
+    }
+
+    fun disableAutomaticExport() {
+        exportScheduler.disable()
+        exportRepository.setAutomaticExportEnabled(false)
+        _uiState.update {
+            it.copy(
+                automaticExportEnabled = false,
+                automaticExportStatus = "Exportación automática pausada",
+                errorMessage = null
+            )
+        }
+    }
+
     fun exportSelectedDay() {
         val report = if (_uiState.value.selectedTab == SelectedDayTab.TODAY) _uiState.value.todayReport else _uiState.value.yesterdayReport
         if (report == null) {
@@ -111,11 +173,12 @@ class HealthAvailabilityViewModel(
         fun provideFactory(
             repository: HealthConnectRepository,
             exportRepository: DailyContextExportRepository,
+            exportScheduler: DailyExportScheduler,
             zoneId: ZoneId = ZoneId.systemDefault()
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return HealthAvailabilityViewModel(repository, exportRepository, zoneId) as T
+                return HealthAvailabilityViewModel(repository, exportRepository, exportScheduler, zoneId) as T
             }
         }
     }

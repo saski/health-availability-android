@@ -2,7 +2,9 @@ package com.example.data.repository
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.permission.HealthPermission.Companion.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
 import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
@@ -31,6 +33,8 @@ interface HealthConnectRepository {
     suspend fun getGrantedPermissions(): Set<String>
     suspend fun loadDayAvailability(date: LocalDate, zoneId: ZoneId): DayAvailabilityReport
     fun getRequiredPermissions(): Set<String>
+    fun getBackgroundReadPermission(): String
+    fun isBackgroundReadAvailable(): Boolean
 }
 
 class RealHealthConnectRepository(
@@ -47,6 +51,21 @@ class RealHealthConnectRepository(
             HealthPermission.getReadPermission(NutritionRecord::class),
             HealthPermission.getReadPermission(RestingHeartRateRecord::class)
         )
+    }
+
+    override fun getBackgroundReadPermission(): String {
+        return PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+    }
+
+    override fun isBackgroundReadAvailable(): Boolean {
+        val client = getClient() ?: return false
+        return try {
+            client.features.getFeatureStatus(
+                HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND
+            ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+        } catch (e: Exception) {
+            false
+        }
     }
 
     override fun getSdkAvailability(): SdkAvailability {
@@ -323,9 +342,15 @@ class FakeHealthConnectRepository(
         )
     }
 
+    override fun getBackgroundReadPermission(): String =
+        "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+
+    override fun isBackgroundReadAvailable(): Boolean = true
+
     override fun getSdkAvailability(): SdkAvailability = initialSdkAvailability
 
-    override suspend fun getGrantedPermissions(): Set<String> = getRequiredPermissions()
+    override suspend fun getGrantedPermissions(): Set<String> =
+        getRequiredPermissions() + getBackgroundReadPermission()
 
     override suspend fun loadDayAvailability(date: LocalDate, zoneId: ZoneId): DayAvailabilityReport {
         val domains = if (mockAllAvailable) {

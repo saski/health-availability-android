@@ -7,9 +7,15 @@ import androidx.documentfile.provider.DocumentFile
 import com.example.data.model.DayAvailabilityReport
 import java.time.Instant
 
-class DailyContextExportRepository(private val context: Context) {
+interface DailyContextWriter {
+    fun export(report: DayAvailabilityReport, generatedAt: Instant): Result<String>
+}
+
+class DailyContextExportRepository(private val context: Context) : DailyContextWriter {
     private val preferences = context.getSharedPreferences("daily_context_export", Context.MODE_PRIVATE)
     private val folderKey = "document_tree_uri"
+    private val automaticExportKey = "automatic_export_enabled"
+    private val automaticStatusKey = "automatic_export_status"
 
     fun isConfigured(): Boolean = configuredUri() != null
 
@@ -21,7 +27,19 @@ class DailyContextExportRepository(private val context: Context) {
         preferences.edit().putString(folderKey, uri.toString()).apply()
     }
 
-    fun export(report: DayAvailabilityReport, generatedAt: Instant): Result<String> = runCatching {
+    fun isAutomaticExportEnabled(): Boolean = preferences.getBoolean(automaticExportKey, false)
+
+    fun setAutomaticExportEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(automaticExportKey, enabled).apply()
+    }
+
+    fun automaticExportStatus(): String? = preferences.getString(automaticStatusKey, null)
+
+    fun recordAutomaticExportStatus(status: String) {
+        preferences.edit().putString(automaticStatusKey, status).apply()
+    }
+
+    override fun export(report: DayAvailabilityReport, generatedAt: Instant): Result<String> = runCatching {
         val treeUri = configuredUri() ?: error("Elige primero la carpeta Health context")
         val tree = DocumentFile.fromTreeUri(context, treeUri) ?: error("La carpeta elegida ya no está disponible")
         val fileName = DailyContextMarkdownRenderer.fileName(report)

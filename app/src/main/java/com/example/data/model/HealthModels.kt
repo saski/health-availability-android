@@ -72,6 +72,10 @@ data class HealthUiState(
     val exportFolderConfigured: Boolean = false,
     val isExporting: Boolean = false,
     val exportMessage: String? = null,
+    val backgroundReadAvailable: Boolean = false,
+    val backgroundReadPermissionGranted: Boolean = false,
+    val automaticExportEnabled: Boolean = false,
+    val automaticExportStatus: String? = null,
     val showDataBoundaries: Boolean = false,
     val errorMessage: String? = null
 )

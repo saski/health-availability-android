@@ -46,6 +46,6 @@
     
     <!-- Data boundaries screen -->
     <string name="data_boundaries_title">Límites de datos y privacidad</string>
-    <string name="data_boundaries_statement">Lee Health Connect únicamente tras la actualización manual. Solo si eliges explícitamente una carpeta mediante el selector Android, puede escribir un resumen Markdown en esa carpeta. Sin permiso de Internet, OAuth, sincronización en segundo plano, rutas ni escritura en Health Connect.</string>
+    <string name="data_boundaries_statement">Lee los cinco dominios autorizados de Health Connect al actualizar manualmente. Si activas la sincronización diaria, también los lee en segundo plano una vez al día y escribe el resumen de ayer únicamente en la carpeta elegida con el selector Android. Sin permiso de Internet, OAuth, rutas ni escritura en Health Connect.</string>
     <string name="close">Cerrar</string>
 </resources>

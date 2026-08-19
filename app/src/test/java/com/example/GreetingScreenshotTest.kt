@@ -52,6 +52,7 @@ class GreetingScreenshotTest {
           onShowDataBoundaries = {},
           onChooseExportFolder = {},
           onExport = {},
+          onToggleAutomaticExport = {},
           zoneId = zoneId
         )
       }

@@ -84,6 +84,7 @@ fun HealthAvailabilityScreen(
     onShowDataBoundaries: (Boolean) -> Unit,
     onChooseExportFolder: () -> Unit,
     onExport: () -> Unit,
+    onToggleAutomaticExport: () -> Unit,
     zoneId: ZoneId = ZoneId.systemDefault(),
     modifier: Modifier = Modifier
 ) {
@@ -277,13 +278,17 @@ fun HealthAvailabilityScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Exportación diaria a Drive",
+                            text = "Sincronización diaria",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = CleanTextPrimary
                         )
                         Text(
-                            text = "Elige una vez la carpeta Health context. Exportar escribe solo este resumen local; no confirma que ChatGPT ya lo haya leído.",
+                            text = if (uiState.automaticExportEnabled) {
+                                "Activa: cada mañana exportará automáticamente el día anterior. Android puede retrasar la hora exacta."
+                            } else {
+                                "Elige la carpeta Health context y activa una vez la lectura en segundo plano."
+                            },
                             fontSize = 12.sp,
                             color = CleanTextSecondary
                         )
@@ -292,14 +297,29 @@ fun HealthAvailabilityScreen(
                                 Text(if (uiState.exportFolderConfigured) "Cambiar carpeta" else "Elegir carpeta")
                             }
                             Button(
-                                onClick = onExport,
-                                enabled = uiState.exportFolderConfigured && !uiState.isExporting,
+                                onClick = onToggleAutomaticExport,
+                                enabled = uiState.exportFolderConfigured && uiState.backgroundReadAvailable,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                val selectedDay = if (uiState.selectedTab == SelectedDayTab.TODAY) "hoy" else "ayer"
-                                Text(if (uiState.isExporting) "Exportando…" else "Exportar $selectedDay")
+                                Text(if (uiState.automaticExportEnabled) "Pausar automático" else "Activar automático")
                             }
                         }
+                        FilledTonalButton(
+                            onClick = onExport,
+                            enabled = uiState.exportFolderConfigured && !uiState.isExporting,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val selectedDay = if (uiState.selectedTab == SelectedDayTab.TODAY) "hoy" else "ayer"
+                            Text(if (uiState.isExporting) "Exportando…" else "Exportar $selectedDay ahora")
+                        }
+                        if (!uiState.backgroundReadAvailable) {
+                            Text(
+                                "La lectura automática no está disponible en este dispositivo.",
+                                fontSize = 12.sp,
+                                color = CleanTextSecondary
+                            )
+                        }
+                        uiState.automaticExportStatus?.let { Text(it, fontSize = 12.sp, color = CleanTextSecondary) }
                         uiState.exportMessage?.let { Text(it, fontSize = 12.sp, color = CleanTextSecondary) }
                     }
                 }
@@ -473,7 +493,8 @@ fun HealthAvailabilityScreenPreview() {
             onOpenPlayStoreOrSettings = {},
             onShowDataBoundaries = {},
             onChooseExportFolder = {},
-            onExport = {}
+            onExport = {},
+            onToggleAutomaticExport = {}
         )
     }
 }

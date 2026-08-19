@@ -15,6 +15,7 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.repository.RealHealthConnectRepository
 import com.example.export.DailyContextExportRepository
+import com.example.export.DailyExportScheduler
 import com.example.ui.HealthAvailabilityScreen
 import com.example.ui.HealthAvailabilityViewModel
 import com.example.ui.theme.MyApplicationTheme
@@ -22,7 +23,11 @@ import com.example.ui.theme.MyApplicationTheme
 class MainActivity : ComponentActivity() {
 
     private val viewModel: HealthAvailabilityViewModel by viewModels {
-        HealthAvailabilityViewModel.provideFactory(RealHealthConnectRepository(applicationContext), DailyContextExportRepository(applicationContext))
+        HealthAvailabilityViewModel.provideFactory(
+            RealHealthConnectRepository(applicationContext),
+            DailyContextExportRepository(applicationContext),
+            DailyExportScheduler(applicationContext)
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,6 +42,13 @@ class MainActivity : ComponentActivity() {
                     contract = PermissionController.createRequestPermissionResultContract()
                 ) {
                     viewModel.refresh()
+                }
+                val backgroundPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = PermissionController.createRequestPermissionResultContract()
+                ) { granted ->
+                    viewModel.handleBackgroundPermissionResult(
+                        viewModel.getBackgroundReadPermission() in granted
+                    )
                 }
                 val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                     result.data?.data?.let { uri -> viewModel.saveExportFolder(uri, result.data?.flags ?: 0) }
@@ -60,7 +72,16 @@ class MainActivity : ComponentActivity() {
                                 Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
                         ))
                     },
-                    onExport = { viewModel.exportSelectedDay() }
+                    onExport = { viewModel.exportSelectedDay() },
+                    onToggleAutomaticExport = {
+                        if (uiState.automaticExportEnabled) {
+                            viewModel.disableAutomaticExport()
+                        } else if (uiState.backgroundReadPermissionGranted) {
+                            viewModel.enableAutomaticExport()
+                        } else {
+                            backgroundPermissionLauncher.launch(setOf(viewModel.getBackgroundReadPermission()))
+                        }
+                    }
                 )
             }
         }
@@ -68,7 +89,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.checkSdkStatus()
+        viewModel.refresh()
     }
 
     private fun openHealthConnectSettingsOrStore() {

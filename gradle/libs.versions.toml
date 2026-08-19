@@ -43,11 +43,13 @@ credentials = "1.5.0"
 googleid = "1.1.1"
 healthConnect = "1.1.0-alpha11"
 documentFile = "1.0.1"
+workManager = "2.11.2"
 
 
 [libraries]
 androidx-health-connect-client = { group = "androidx.health.connect", name = "connect-client", version.ref = "healthConnect" }
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentFile" }
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }
 
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
