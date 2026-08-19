@@ -42,6 +42,15 @@ folder; it has no OAuth credentials or broad Drive access.
 2. Open **Salud Disponibilidad**.
 3. Tap **Conceder permisos** and approve only the five listed read permissions.
 4. Tap **Actualizar** to inspect today or yesterday.
+5. Under **Exportación diaria a Drive**, tap **Elegir carpeta** and choose the
+   `Health context` folder in Google Drive. Android will remember only that
+   folder until you change it.
+6. Tap **Exportar hoy** (or **Exportar ayer**) to create or replace that
+   day's `health-context-YYYY-MM-DD.md` file. This is a foreground action;
+   it does not run automatically.
+7. Wait for Google Drive to show the file, then start a conversation in the
+   ChatGPT Health project. The app reports a local write only; it does not
+   claim that the project has already read the file.
 
 An unavailable domain can simply mean that the relevant device was not worn,
 has not synchronized, or that no manual entry was made. It is not a diagnosis.
@@ -62,5 +71,6 @@ companion repository documents that decision and the future local setup gate.
 
 The foreground Health Connect read path has been exercised on a physical
 device. Nutrition availability has also been confirmed after a manual Zepp
-entry. Automated health-data export and conversational ingestion are not part
-of this Android app yet.
+entry. Foreground manual export to a user-selected Drive folder is implemented
+but still awaits physical-device verification. Automatic export and
+conversational ingestion are not part of this Android app.

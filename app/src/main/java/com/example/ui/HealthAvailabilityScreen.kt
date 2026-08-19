@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -295,7 +296,10 @@ fun HealthAvailabilityScreen(
                                 onClick = onExport,
                                 enabled = uiState.exportFolderConfigured && !uiState.isExporting,
                                 modifier = Modifier.weight(1f)
-                            ) { Text(if (uiState.isExporting) "Exportando…" else "Exportar hoy") }
+                            ) {
+                                val selectedDay = if (uiState.selectedTab == SelectedDayTab.TODAY) "hoy" else "ayer"
+                                Text(if (uiState.isExporting) "Exportando…" else "Exportar $selectedDay")
+                            }
                         }
                         uiState.exportMessage?.let { Text(it, fontSize = 12.sp, color = CleanTextSecondary) }
                     }
