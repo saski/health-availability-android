@@ -84,5 +84,6 @@ Zepp entry. Foreground manual export to a user-selected Drive folder has been
 validated end to end: the Android artifact was written to Drive and read by
 ChatGPT Health with provenance and gaps intact. Opt-in automatic previous-day
 export is implemented and awaits physical-device validation. Comprehensive
-coverage, including exercise sessions, is implemented in source and awaits an
-AI Studio build plus a physical-device check against a Fit workout.
+coverage, including exercise sessions, compiles and passes the unit suite in
+GitHub CI. It now awaits a physical-device check against a Fit workout after
+the expanded read permissions are granted.
