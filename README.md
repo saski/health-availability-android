@@ -71,6 +71,7 @@ companion repository documents that decision and the future local setup gate.
 
 The foreground Health Connect read path has been exercised on a physical
 device. Nutrition availability has also been confirmed after a manual Zepp
-entry. Foreground manual export to a user-selected Drive folder is implemented
-but still awaits physical-device verification. Automatic export and
+entry. Foreground manual export to a user-selected Drive folder has been
+validated end to end: the Android artifact was written to Drive and read by
+ChatGPT Health with provenance and gaps intact. Automatic export and
 conversational ingestion are not part of this Android app.
