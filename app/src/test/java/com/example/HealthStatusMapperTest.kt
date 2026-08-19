@@ -237,7 +237,8 @@ class HealthStatusMapperTest {
 
         val reportPartial = HealthStatusMapper.buildDayReport(date, zone, partialDomains)
         assertEquals(HealthAvailabilityStatus.PARTIAL, reportPartial.overallStatus)
-        assertEquals(2, reportPartial.unavailableDomains.size)
+        assertEquals(3, reportPartial.unavailableDomains.size)
+        assertTrue(reportPartial.unavailableDomains.contains(HealthDomain.EXERCISE))
         assertTrue(reportPartial.unavailableDomains.contains(HealthDomain.SLEEP))
         assertTrue(reportPartial.unavailableDomains.contains(HealthDomain.NUTRITION))
     }
