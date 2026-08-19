@@ -454,7 +454,7 @@ private fun EmptyStateCard(
                 color = CleanTextPrimary
             )
             Text(
-                text = "Pulsa 'Actualizar' para consultar la disponibilidad de los 5 dominios de Health Connect en este dispositivo.",
+                text = "Pulsa 'Actualizar' para consultar actividad, entrenamientos, sueño, cuerpo, nutrición e indicadores de Health Connect.",
                 style = MaterialTheme.typography.bodySmall,
                 color = CleanTextSecondary
             )

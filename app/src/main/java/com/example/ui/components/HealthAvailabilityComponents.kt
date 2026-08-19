@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
@@ -282,7 +283,7 @@ fun OverallStatusCard(
                 }
             } else {
                 Text(
-                    text = "Los 5 dominios de salud tienen registros utilizables para esta fecha.",
+                    text = "Todos los dominios representados tienen registros utilizables para esta fecha.",
                     style = MaterialTheme.typography.bodySmall,
                     color = CleanTextSecondary
                 )
@@ -298,6 +299,7 @@ fun HealthDomainCard(
 ) {
     val icon = when (availability.domain) {
         HealthDomain.STEPS -> Icons.Filled.DirectionsWalk
+        HealthDomain.EXERCISE -> Icons.Filled.FitnessCenter
         HealthDomain.SLEEP -> Icons.Filled.Nightlight
         HealthDomain.WEIGHT -> Icons.Filled.MonitorWeight
         HealthDomain.NUTRITION -> Icons.Filled.Restaurant
@@ -472,7 +474,7 @@ fun DataBoundariesFooterBox(
                 )
             }
             Text(
-                text = "Lectura local manual de Health Connect. Sin carga a la nube, Drive, IA o sincronización en segundo plano. Sin acceso a rutas o escritura.",
+                text = "Lectura local y exportación diaria automática al proveedor de documentos elegido. Sin red propia, rutas GPS ni escritura en Health Connect.",
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 color = CleanTextSecondary
@@ -521,12 +523,12 @@ fun DataBoundariesDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        BoundaryItem("✓ Lectura local de 5 dominios autorizados.")
+                        BoundaryItem("✓ Lectura amplia de actividad, entrenamientos, sueño, cuerpo, nutrición e indicadores.")
                         BoundaryItem("✓ Agregación diaria calculada en el dispositivo.")
-                        BoundaryItem("✗ Sin permisos de red ni acceso a la nube.")
+                        BoundaryItem("✓ Exportación automática al proveedor de documentos elegido.")
+                        BoundaryItem("✗ Sin permiso de Internet propio ni OAuth.")
                         BoundaryItem("✗ Sin acceso a rutas de ejercicio ni GPS.")
-                        BoundaryItem("✗ Sin tareas en segundo plano ni programadas.")
-                        BoundaryItem("✗ Sin modificaciones ni escrituras de datos.")
+                        BoundaryItem("✗ Sin modificaciones ni escrituras en Health Connect.")
                     }
                 }
             }

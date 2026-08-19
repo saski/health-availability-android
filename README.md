@@ -1,8 +1,8 @@
 # Health Context Android
 
 `health-context-android` is the Android companion for the Health Context
-system. It reads a small, explicit set of Health Connect records on demand and
-shows whether each daily domain is available. Its purpose is to make missing
+system. It reads a broad set of relevant Health Connect records and shows
+whether each daily domain is available. Its purpose is to make missing
 data visible before it is used in a health conversation; it is not a medical
 app or a cloud sync service.
 
@@ -13,14 +13,18 @@ the path by which an explicitly enabled summary can be used in ChatGPT Health.
 
 ## What the app reads
 
-After you grant the corresponding Health Connect permissions, the app can read
-today's or yesterday's:
+After you grant the corresponding Health Connect permissions, the app groups
+today's or yesterday's information into six compact domains:
 
-- steps;
-- sleep sessions;
-- weight measurements;
-- nutrition entries; and
-- resting heart-rate measurements.
+- daily activity: steps, active and total calories, distance, elevation,
+  floors and cadence;
+- workouts: every exercise session plus available speed, power and cycling
+  cadence summaries;
+- sleep: every session and its duration;
+- body: weight, body fat, water, bone and lean mass, height and basal metabolism;
+- nutrition: distinct food entries, populated nutrient totals and hydration;
+- indicators: heart rate, resting heart rate, HRV, oxygen saturation,
+  respiratory rate, VO2 max, blood pressure, blood glucose and temperature.
 
 It reports a domain as available, partial, unavailable, or requiring
 permission. No record is treated as zero, and a missing manual nutrition entry
@@ -30,9 +34,10 @@ remains an explicit gap rather than an error.
 
 The app reads Health Connect in the foreground when opened. If you explicitly
 enable daily synchronization, it also requests background-read access for the
-same five record types and exports the previous day in a flexible morning
-window. It has no Internet permission, does not write Health Connect records,
-does not request historical access, and does not read exercise routes or
+same summary domains and exports the previous day in a flexible morning
+window. It requests full history access when the installed provider supports
+it so existing trends can be backfilled later. It has no Internet permission,
+does not write Health Connect records, and does not read exercise routes or
 location. It writes only inside the folder selected through Android's system
 picker; it has no OAuth credentials or broad Drive access.
 
@@ -41,7 +46,8 @@ picker; it has no OAuth credentials or broad Drive access.
 1. Install the build from Google AI Studio on an Android device with Health
    Connect available.
 2. Open **Salud Disponibilidad**.
-3. Tap **Conceder permisos** and approve only the five listed read permissions.
+3. Tap **Conceder permisos** and approve the listed read permissions. The first
+   update after this coverage expansion asks for more categories once.
 4. The app refreshes when opened; **Actualizar** remains available as recovery.
 5. Under **Exportación diaria a Drive**, tap **Elegir carpeta** and choose the
    `Health context` folder in Google Drive. Android will remember only that
@@ -72,9 +78,11 @@ companion repository documents that decision and the future local setup gate.
 
 ## Status
 
-The foreground Health Connect read path has been exercised on a physical
-device. Nutrition availability has also been confirmed after a manual Zepp
-entry. Foreground manual export to a user-selected Drive folder has been
+The original five-signal Health Connect read path has been exercised on a
+physical device. Nutrition availability has also been confirmed after a manual
+Zepp entry. Foreground manual export to a user-selected Drive folder has been
 validated end to end: the Android artifact was written to Drive and read by
 ChatGPT Health with provenance and gaps intact. Opt-in automatic previous-day
-export is implemented and awaits physical-device validation.
+export is implemented and awaits physical-device validation. Comprehensive
+coverage, including exercise sessions, is implemented in source and awaits an
+AI Studio build plus a physical-device check against a Fit workout.

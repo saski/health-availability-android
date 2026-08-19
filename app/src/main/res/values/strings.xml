@@ -23,11 +23,12 @@
     <string name="missing_domains_label">Dominios no disponibles:</string>
     
     <!-- Domains -->
-    <string name="domain_steps">Actividad (pasos)</string>
+    <string name="domain_steps">Actividad diaria</string>
+    <string name="domain_exercise">Entrenamientos</string>
     <string name="domain_sleep">Sueño</string>
-    <string name="domain_weight">Peso</string>
+    <string name="domain_weight">Cuerpo</string>
     <string name="domain_nutrition">Nutrición</string>
-    <string name="domain_resting_hr">Frecuencia cardíaca en reposo</string>
+    <string name="domain_resting_hr">Indicadores</string>
     
     <!-- Card details -->
     <string name="source_label">Fuente: %1$s</string>
@@ -46,6 +47,6 @@
     
     <!-- Data boundaries screen -->
     <string name="data_boundaries_title">Límites de datos y privacidad</string>
-    <string name="data_boundaries_statement">Lee los cinco dominios autorizados de Health Connect al actualizar manualmente. Si activas la sincronización diaria, también los lee en segundo plano una vez al día y escribe el resumen de ayer únicamente en la carpeta elegida con el selector Android. Sin permiso de Internet, OAuth, rutas ni escritura en Health Connect.</string>
+    <string name="data_boundaries_statement">Lee actividad, entrenamientos, sueño, cuerpo, nutrición e indicadores de Health Connect. Con sincronización diaria los resume en segundo plano y escribe ayer únicamente en la carpeta elegida. Sin permiso de Internet propio, OAuth, rutas GPS ni escritura en Health Connect.</string>
     <string name="close">Cerrar</string>
 </resources>

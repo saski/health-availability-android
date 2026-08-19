@@ -15,15 +15,27 @@ enum class HealthAvailabilityStatus {
 }
 
 /**
- * Los 5 dominios de salud requeridos.
+ * Dominios compactos de la interfaz. Cada uno puede contener varias métricas.
  */
 enum class HealthDomain(val labelEs: String) {
-    STEPS("Actividad (pasos)"),
+    STEPS("Actividad diaria"),
+    EXERCISE("Entrenamientos"),
     SLEEP("Sueño"),
-    WEIGHT("Peso"),
+    WEIGHT("Cuerpo"),
     NUTRITION("Nutrición"),
-    RESTING_HEART_RATE("Frecuencia cardíaca en reposo")
+    RESTING_HEART_RATE("Indicadores")
 }
+
+/** Una observación concreta dentro de un dominio, con procedencia y huecos explícitos. */
+data class MetricAvailability(
+    val key: String,
+    val label: String,
+    val status: HealthAvailabilityStatus,
+    val source: String,
+    val coveredThrough: String,
+    val reason: String,
+    val observation: String? = null
+)
 
 /**
  * Estado y metadatos de disponibilidad de un dominio específico.
@@ -34,7 +46,8 @@ data class DomainAvailability(
     val source: String,           // Etiqueta/origen del registro o "Fuente no disponible en esta lectura"
     val coveredThrough: String,   // Período o marca de tiempo de cobertura o "Sin registro utilizable"
     val reason: String,           // Motivo fáctico del estado
-    val metricSummary: String? = null // Resumen descriptivo opcional de la métrica (sin suposiciones de salud)
+    val metricSummary: String? = null, // Resumen descriptivo opcional (sin interpretación médica)
+    val metrics: List<MetricAvailability> = emptyList()
 )
 
 /**
@@ -107,6 +120,49 @@ object HealthStatusMapper {
 
     const val SOURCE_NOT_AVAILABLE = "Fuente no disponible en esta lectura"
     const val NO_USABLE_RECORD = "Sin registro utilizable"
+
+    /** Agrupa métricas heterogéneas sin ocultar permisos ausentes ni registros faltantes. */
+    fun mapMetricDomain(
+        domain: HealthDomain,
+        metrics: List<MetricAvailability>,
+        noDataReason: String
+    ): DomainAvailability {
+        val available = metrics.filter { it.status == HealthAvailabilityStatus.AVAILABLE }
+        val permissionNeeded = metrics.filter { it.status == HealthAvailabilityStatus.PERMISSION_NEEDED }
+        val status = when {
+            metrics.isEmpty() -> HealthAvailabilityStatus.UNAVAILABLE
+            available.size == metrics.size -> HealthAvailabilityStatus.AVAILABLE
+            available.isNotEmpty() -> HealthAvailabilityStatus.PARTIAL
+            permissionNeeded.isNotEmpty() -> HealthAvailabilityStatus.PERMISSION_NEEDED
+            else -> HealthAvailabilityStatus.UNAVAILABLE
+        }
+        val sources = available.map { it.source }
+            .filter { it != SOURCE_NOT_AVAILABLE }
+            .distinct()
+        val source = sources.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: SOURCE_NOT_AVAILABLE
+        val coverage = available.map { it.coveredThrough }
+            .filter { it != NO_USABLE_RECORD }
+            .distinct()
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString("; ")
+            ?: NO_USABLE_RECORD
+        val reason = when (status) {
+            HealthAvailabilityStatus.AVAILABLE -> "Todas las métricas representadas tienen datos"
+            HealthAvailabilityStatus.PARTIAL -> "Hay datos y huecos explícitos en este dominio"
+            HealthAvailabilityStatus.PERMISSION_NEEDED -> "Faltan permisos de lectura para este dominio"
+            HealthAvailabilityStatus.UNAVAILABLE -> noDataReason
+        }
+
+        return DomainAvailability(
+            domain = domain,
+            status = status,
+            source = source,
+            coveredThrough = coverage,
+            reason = reason,
+            metricSummary = "${available.size} de ${metrics.size} métricas con datos",
+            metrics = metrics
+        )
+    }
 
     /**
      * Mapeo puro para el dominio de Actividad (pasos).
@@ -304,7 +360,7 @@ object HealthStatusMapper {
 
     /**
      * Calcula el informe diario completo.
-     * El estado general es Completo (AVAILABLE) SOLO si los 5 dominios están disponibles.
+     * El estado general es Completo (AVAILABLE) solo si todos los dominios están disponibles.
      * De lo contrario, es Parcial (PARTIAL) y enumera los dominios no disponibles.
      */
     fun buildDayReport(
@@ -312,7 +368,11 @@ object HealthStatusMapper {
         zoneId: ZoneId,
         domains: List<DomainAvailability>
     ): DayAvailabilityReport {
-        val allAvailable = domains.isNotEmpty() && domains.all { it.status == HealthAvailabilityStatus.AVAILABLE }
+        val representedDomains = domains.map { it.domain }.toSet()
+        val missingDomains = HealthDomain.entries.filterNot { it in representedDomains }
+        val allAvailable = missingDomains.isEmpty() &&
+            domains.size == representedDomains.size &&
+            domains.all { it.status == HealthAvailabilityStatus.AVAILABLE }
         val overallStatus = if (allAvailable) {
             HealthAvailabilityStatus.AVAILABLE
         } else {
@@ -322,6 +382,8 @@ object HealthStatusMapper {
         val unavailableList = domains
             .filter { it.status != HealthAvailabilityStatus.AVAILABLE }
             .map { it.domain }
+            .plus(missingDomains)
+            .distinct()
 
         return DayAvailabilityReport(
             date = date,

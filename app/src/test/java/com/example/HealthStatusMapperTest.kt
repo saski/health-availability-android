@@ -4,6 +4,7 @@ import com.example.data.model.GenericRecordData
 import com.example.data.model.HealthAvailabilityStatus
 import com.example.data.model.HealthDomain
 import com.example.data.model.HealthStatusMapper
+import com.example.data.model.MetricAvailability
 import com.example.data.model.StepsDomainData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -14,6 +15,60 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 class HealthStatusMapperTest {
+
+    @Test
+    fun `expanded domain is partial when it contains observed metrics and honest gaps`() {
+        val result = HealthStatusMapper.mapMetricDomain(
+            domain = HealthDomain.RESTING_HEART_RATE,
+            metrics = listOf(
+                MetricAvailability(
+                    key = "heart_rate",
+                    label = "Frecuencia cardíaca",
+                    status = HealthAvailabilityStatus.AVAILABLE,
+                    source = "com.nothing.smartcenter",
+                    coveredThrough = "día completo",
+                    reason = "Mediciones disponibles",
+                    observation = "media 72 ppm"
+                ),
+                MetricAvailability(
+                    key = "oxygen_saturation",
+                    label = "Saturación de oxígeno",
+                    status = HealthAvailabilityStatus.UNAVAILABLE,
+                    source = HealthStatusMapper.SOURCE_NOT_AVAILABLE,
+                    coveredThrough = HealthStatusMapper.NO_USABLE_RECORD,
+                    reason = "Sin registro para este día"
+                )
+            ),
+            noDataReason = "Sin indicadores disponibles"
+        )
+
+        assertEquals(HealthAvailabilityStatus.PARTIAL, result.status)
+        assertEquals("1 de 2 métricas con datos", result.metricSummary)
+        assertEquals(2, result.metrics.size)
+    }
+
+    @Test
+    fun `exercise domain is available when Fit session is observed`() {
+        val result = HealthStatusMapper.mapMetricDomain(
+            domain = HealthDomain.EXERCISE,
+            metrics = listOf(
+                MetricAvailability(
+                    key = "exercise_session_fit_1",
+                    label = "Elíptica",
+                    status = HealthAvailabilityStatus.AVAILABLE,
+                    source = "com.google.android.apps.fitness",
+                    coveredThrough = "12:05 - 12:35",
+                    reason = "Sesión de entrenamiento registrada",
+                    observation = "30 min"
+                )
+            ),
+            noDataReason = "Sin entrenamientos registrados"
+        )
+
+        assertEquals(HealthAvailabilityStatus.AVAILABLE, result.status)
+        assertEquals("1 de 1 métricas con datos", result.metricSummary)
+        assertEquals("com.google.android.apps.fitness", result.source)
+    }
 
     @Test
     fun `when permission is missing for steps domain status is PERMISSION_NEEDED`() {
@@ -121,21 +176,50 @@ class HealthStatusMapperTest {
     }
 
     @Test
-    fun `overall status is COMPLETE only when all 5 domains are AVAILABLE`() {
+    fun `overall status is COMPLETE only when all domains are AVAILABLE`() {
         val date = LocalDate.of(2026, 8, 18)
         val zone = ZoneId.of("Europe/Madrid")
 
-        val allFiveAvailable = listOf(
+        val allSixAvailable = listOf(
             HealthStatusMapper.mapStepsDomain(StepsDomainData(true, 5000L)),
+            HealthStatusMapper.mapMetricDomain(
+                HealthDomain.EXERCISE,
+                listOf(
+                    MetricAvailability(
+                        "exercise_session_1",
+                        "Elíptica",
+                        HealthAvailabilityStatus.AVAILABLE,
+                        "com.google.android.apps.fitness",
+                        "12:00 - 12:30",
+                        "Sesión registrada",
+                        "30 min"
+                    )
+                ),
+                "Sin entrenamientos"
+            ),
             HealthStatusMapper.mapSleepDomain(GenericRecordData(true, true, extraFactualInfo = "7h")),
             HealthStatusMapper.mapWeightDomain(GenericRecordData(true, true, extraFactualInfo = "70kg")),
             HealthStatusMapper.mapNutritionDomain(GenericRecordData(true, true, extraFactualInfo = "Comida")),
             HealthStatusMapper.mapRestingHeartRateDomain(GenericRecordData(true, true, extraFactualInfo = "60bpm"))
         )
 
-        val reportComplete = HealthStatusMapper.buildDayReport(date, zone, allFiveAvailable)
+        val reportComplete = HealthStatusMapper.buildDayReport(date, zone, allSixAvailable)
         assertEquals(HealthAvailabilityStatus.AVAILABLE, reportComplete.overallStatus)
         assertTrue(reportComplete.unavailableDomains.isEmpty())
+    }
+
+    @Test
+    fun `overall status is PARTIAL when a required domain is omitted`() {
+        val report = HealthStatusMapper.buildDayReport(
+            LocalDate.of(2026, 8, 19),
+            ZoneId.of("Europe/Madrid"),
+            listOf(
+                HealthStatusMapper.mapStepsDomain(StepsDomainData(true, 5000L))
+            )
+        )
+
+        assertEquals(HealthAvailabilityStatus.PARTIAL, report.overallStatus)
+        assertTrue(report.unavailableDomains.contains(HealthDomain.EXERCISE))
     }
 
     @Test

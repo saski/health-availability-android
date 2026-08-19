@@ -44,13 +44,7 @@ class RealHealthConnectRepository(
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
 
     override fun getRequiredPermissions(): Set<String> {
-        return setOf(
-            HealthPermission.getReadPermission(StepsRecord::class),
-            HealthPermission.getReadPermission(SleepSessionRecord::class),
-            HealthPermission.getReadPermission(WeightRecord::class),
-            HealthPermission.getReadPermission(NutritionRecord::class),
-            HealthPermission.getReadPermission(RestingHeartRateRecord::class)
-        )
+        return ComprehensiveHealthPermissions.required(getClient())
     }
 
     override fun getBackgroundReadPermission(): String {
@@ -106,6 +100,10 @@ class RealHealthConnectRepository(
     override suspend fun loadDayAvailability(date: LocalDate, zoneId: ZoneId): DayAvailabilityReport {
         val client = getClient()
         val granted = getGrantedPermissions()
+
+        if (client != null) {
+            return ComprehensiveHealthReader(client, granted, date, zoneId).readReport()
+        }
 
         val startOfDay = date.atStartOfDay(zoneId).toInstant()
         val endOfDay = date.plusDays(1).atStartOfDay(zoneId).toInstant()
@@ -335,10 +333,18 @@ class FakeHealthConnectRepository(
     override fun getRequiredPermissions(): Set<String> {
         return setOf(
             "android.permission.health.READ_STEPS",
+            "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+            "android.permission.health.READ_TOTAL_CALORIES_BURNED",
+            "android.permission.health.READ_DISTANCE",
+            "android.permission.health.READ_ELEVATION_GAINED",
+            "android.permission.health.READ_EXERCISE",
             "android.permission.health.READ_SLEEP",
             "android.permission.health.READ_WEIGHT",
+            "android.permission.health.READ_BODY_FAT",
             "android.permission.health.READ_NUTRITION",
-            "android.permission.health.READ_RESTING_HEART_RATE"
+            "android.permission.health.READ_HEART_RATE",
+            "android.permission.health.READ_RESTING_HEART_RATE",
+            "android.permission.health.READ_OXYGEN_SATURATION"
         )
     }
 
@@ -362,6 +368,14 @@ class FakeHealthConnectRepository(
                     coveredThrough = "Agregación acumulada del día",
                     reason = "Agregación diaria procesada por Health Connect",
                     metricSummary = "8.420 pasos agregados"
+                ),
+                DomainAvailability(
+                    domain = HealthDomain.EXERCISE,
+                    status = HealthAvailabilityStatus.AVAILABLE,
+                    source = "com.google.android.apps.fitness",
+                    coveredThrough = "08:10 - 08:42",
+                    reason = "Sesión de entrenamiento registrada",
+                    metricSummary = "1 entrenamiento"
                 ),
                 DomainAvailability(
                     domain = HealthDomain.SLEEP,
@@ -405,6 +419,13 @@ class FakeHealthConnectRepository(
                     coveredThrough = "Agregación acumulada del día",
                     reason = "Agregación diaria procesada por Health Connect",
                     metricSummary = "3.200 pasos agregados"
+                ),
+                DomainAvailability(
+                    domain = HealthDomain.EXERCISE,
+                    status = HealthAvailabilityStatus.UNAVAILABLE,
+                    source = HealthStatusMapper.SOURCE_NOT_AVAILABLE,
+                    coveredThrough = HealthStatusMapper.NO_USABLE_RECORD,
+                    reason = "Sin entrenamiento registrado en este día"
                 ),
                 DomainAvailability(
                     domain = HealthDomain.SLEEP,
